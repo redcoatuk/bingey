@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Bingey the rabbit</title>
+<meta name="claude:search" content="A talking cartoon rabbit. Type a line or tap a saved phrase and the rabbit says it in a cartoon voice with its mouth moving in time. Full-screen landscape scene with a honey-coloured rabbit on a green hill. A text-to-speech puppet, talking character or lip-sync toy.">
+<meta name="description" content="A talking cartoon rabbit: type a line and it says it.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#8fd0ea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bingey">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-scene="meadow">
+<div id="app">
+  <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+    <rect width="1600" height="900" fill="url(#sky)"/>
+    <g class="decor">
+      <circle cx="1330" cy="170" r="78" fill="var(--sun)"/>
+      <circle class="nightonly" cx="1298" cy="152" r="66" fill="var(--sky1)"/>
+      <g class="nightonly" fill="#fff3c4"><circle cx="180" cy="120" r="6"/><circle cx="380" cy="240" r="4"/><circle cx="470" cy="90" r="5"/><circle cx="1090" cy="110" r="5"/><circle cx="1500" cy="330" r="5"/><circle cx="1180" cy="290" r="4"/><circle cx="90" cy="330" r="4"/></g>
+      <g class="dayonly" fill="#fff"><path d="M120 250a52 52 0 0 1 60-50 74 74 0 0 1 138 4 48 48 0 0 1 52 46z"/><path d="M1130 330a38 38 0 0 1 44-36 54 54 0 0 1 100 3 36 36 0 0 1 40 33z" opacity=".85"/></g>
+      <path d="M0 610Q300 470 640 590T1240 560T1600 600V900H0z" fill="var(--hill1)"/>
+      <path d="M0 720Q420 590 860 690T1600 680V900H0z" fill="var(--hill2)"/>
+      <path d="M0 830Q500 750 1000 810T1600 790V900H0z" fill="var(--hill3)"/>
+      <g class="dayonly"><g id="flowers"></g></g>
+    </g>
+  </svg>
+
+  <svg id="rabbit" viewBox="0 0 1000 900" preserveAspectRatio="xMidYMax meet" role="img" aria-label="A honey-coloured cartoon rabbit in a striped jumper">
+    <defs>
+      <clipPath id="bodyClip"><path d="M285 900C285 780 370 712 500 712S715 780 715 900z"/></clipPath>
+      <clipPath id="mouthClip"><path id="mouthClipPath"/></clipPath>
+    </defs>
+    <g id="bodyG">
+      <g id="armR"><path d="M650 880Q752 860 790 770" fill="none" stroke="#c93c34" stroke-width="74" stroke-linecap="round"/><path d="M752 796L824 822" stroke="#fff4e2" stroke-width="20"/><ellipse cx="802" cy="738" rx="48" ry="52" fill="#e9a656"/><g stroke="#c9833a" stroke-width="6" stroke-linecap="round"><path d="M788 702v20"/><path d="M810 700v20"/></g></g>
+      <path d="M285 900C285 780 370 712 500 712S715 780 715 900z" fill="#e4483f"/>
+      <g clip-path="url(#bodyClip)" fill="none" stroke="#fff4e2" stroke-width="24"><path d="M260 792Q500 742 740 792"/><path d="M260 852Q500 802 740 852"/><path d="M260 912Q500 862 740 912"/></g>
+      <path d="M318 900C318 846 306 806 336 772" fill="none" stroke="#c23630" stroke-width="7" stroke-linecap="round"/>
+    </g>
+    <g id="head">
+      <g id="earL"><path d="M392 330C330 190 306 60 352 22C402-14 462 100 474 320z" fill="#e9a656"/><path d="M400 236C360 170 346 86 366 64C394 46 432 140 438 224z" fill="#f7b9a6"/></g>
+      <g id="earR"><path d="M536 330C530 130 590 40 652 46C740 56 806 150 800 262C796 314 742 314 726 270C708 214 690 176 662 168C640 190 632 230 640 340z" fill="#e9a656"/><path d="M742 190C772 224 778 256 768 276C750 286 744 256 734 226C726 204 716 186 704 170z" fill="#f7b9a6"/><path d="M662 168C676 150 700 146 722 160" fill="none" stroke="#c9833a" stroke-width="7" stroke-linecap="round"/></g>
+      <path d="M500 212C666 212 776 322 776 478C776 640 660 736 500 736S224 640 224 478C224 322 334 212 500 212z" fill="#e9a656"/>
+      <path d="M470 214Q486 168 520 176Q506 196 520 212Q536 186 562 200Q544 214 544 226z" fill="#e9a656"/>
+      <path d="M500 330C560 330 590 420 640 470C700 530 690 640 610 690Q560 722 500 722T390 690C310 640 300 530 360 470C410 420 440 330 500 330z" fill="#fff0d9"/>
+      <g fill="#f58f7c" opacity=".55"><ellipse cx="304" cy="548" rx="46" ry="32"/><ellipse cx="696" cy="548" rx="46" ry="32"/></g>
+      <g id="eyes">
+        <g id="open">
+          <ellipse cx="378" cy="436" rx="56" ry="66" fill="#fff"/><ellipse cx="622" cy="436" rx="56" ry="66" fill="#fff"/>
+          <g id="pupils"><g fill="#3a2418"><ellipse cx="386" cy="442" rx="35" ry="44"/><ellipse cx="614" cy="442" rx="35" ry="44"/></g><g fill="#fff"><circle cx="398" cy="424" r="13"/><circle cx="626" cy="424" r="13"/><circle cx="376" cy="460" r="6"/><circle cx="604" cy="460" r="6"/></g></g>
+        </g>
+        <g id="shut" fill="none" stroke="#3a2418" stroke-width="11" stroke-linecap="round"><path d="M328 440Q378 484 428 440"/><path d="M572 440Q622 484 672 440"/></g>
+      </g>
+      <g id="brows" fill="none" stroke="#c9833a" stroke-width="13" stroke-linecap="round"><path d="M336 342Q372 318 412 334"/><path d="M588 334Q628 318 664 342"/></g>
+      <path d="M462 520Q500 504 538 520Q540 552 500 564Q460 552 462 520z" fill="#d9655d"/><ellipse cx="488" cy="526" rx="11" ry="5" fill="#fff" opacity=".6"/>
+      <g transform="translate(500 612)">
+        <path d="M0-48V-18" stroke="#8a4b2d" stroke-width="7" stroke-linecap="round"/>
+        <path id="mouthFill" fill="#7c2430"/>
+        <g clip-path="url(#mouthClip)"><ellipse id="tongue" rx="50" ry="34" fill="#f07c7c"/><rect id="teeth" x="-27" width="54" height="30" rx="7" fill="#fffdf6"/><path id="gap" stroke="#e6d6c0" stroke-width="4"/></g>
+        <path id="mouthLine" fill="none" stroke="#8a4b2d" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+    <g id="zzz" fill="#fff" font-family="Fredoka,Arial Rounded MT Bold,sans-serif" font-weight="600"><text x="800" y="330" font-size="70">z</text><text x="856" y="256" font-size="54">z</text><text x="900" y="196" font-size="40">z</text></g>
+  </svg>
+
+  <div id="start">
+    <h1 data-name>Bingey</h1>
+    <button id="wake" type="button" disabled><span id="wakeText">Getting the voice ready</span><i id="bar"></i></button>
+    <p id="startNote">The first time takes a minute or so. Sideways looks best.</p>
+  </div>
+
+  <div id="controls" hidden>
+    <div id="phrases" aria-label="Saved phrases"></div>
+    <form id="say" autocomplete="off">
+      <button id="settingsBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+      <input id="line" type="text" maxlength="400" placeholder="Type what Bingey should say" aria-label="What to say" enterkeyhint="send" autocapitalize="sentences">
+      <button id="keep" type="button" aria-label="Save this phrase"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="go" type="submit">Say it</button>
+    </form>
+  </div>
+  <p id="toast" role="status" hidden></p>
+
+  <section id="settings" hidden aria-label="Settings">
+    <div class="sheet">
+      <header><h2>Settings</h2><button id="closeSettings" type="button">Done</button></header>
+      <div class="cols">
+        <div>
+          <label for="name">Name</label><input id="name" maxlength="24">
+          <label for="voice">Voice</label>
+          <select id="voice"><option value="cori">Cori, British</option><option value="jenny">Jenny, British (extra download)</option><option value="el">ElevenLabs (needs a key)</option></select>
+          <label for="pitch">How high <output id="pitchOut"></output></label><input id="pitch" type="range" min="1" max="1.6" step="0.05">
+          <label for="pace">How fast <output id="paceOut"></output></label><input id="pace" type="range" min="0.6" max="1.2" step="0.05">
+          <button id="test" type="button">Try the voice</button>
+        </div>
+        <div>
+          <label for="background">Background</label>
+          <select id="background"><option value="meadow">Meadow, daytime</option><option value="night">Meadow, night</option><option value="plain">Plain colour</option></select>
+          <label for="sync">Mouth timing <output id="syncOut"></output></label><input id="sync" type="range" min="-400" max="400" step="20">
+          <p class="hint">On a TV, move this if the mouth and the voice don't line up.</p>
+          <label for="words">Words to say differently</label><textarea id="words" rows="3" spellcheck="false"></textarea>
+          <p class="hint">One on each line: the word, an equals sign, then how it sounds.</p>
+        </div>
+        <div>
+          <label for="elKey">ElevenLabs key</label><input id="elKey" type="password" autocomplete="off" placeholder="Not needed for the other voices">
+          <label for="elVoice">ElevenLabs voice</label>
+          <select id="elVoice"><option value="h5EerLZbdVHFXe9rEGjM">Georgia K, gentle British</option><option value="o7bn7T3k6h58H9hn9j3y">Álfwyn, small and squeaky British</option><option value="piI8Kku0DcvcL6TTSeQt">Flicker, tiny and cheerful</option><option value="other">Another voice ID</option></select>
+          <input id="elOther" placeholder="Paste the voice ID" aria-label="Voice ID" hidden>
+          <p class="hint">The key is kept only on this device. With this voice, the words you type are sent to ElevenLabs and use your credits.</p>
+          <label>Saved phrases</label><button id="editPhrases" type="button">Remove phrases</button>
+          <p class="hint">Add one by typing it and pressing the plus.</p>
+        </div>
+      </div>
+      <p class="hint credits">Built-in voice: Piper voices Cori (Bryce Beattie, from LibriVox) and Jenny (Dioco), with espeak-ng (GPL 3) and ONNX Runtime (MIT).</p>
+    </div>
+  </section>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
