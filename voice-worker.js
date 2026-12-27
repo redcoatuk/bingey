@@ -1,5 +1,6 @@
 // Turns text into speech on the device itself. Nothing is sent anywhere.
 // Replies with the sound plus how long each speech sound lasts, which drives the mouth.
+import { tooOld } from './compat.js';
 import * as ort from './vendor/ort.wasm.min.mjs';
 import { phonemize } from './vendor/phonemizer.js';
 
@@ -32,6 +33,7 @@ async function download(files, name) {
 
 function voice(name) {
   return loaded[name] ||= (async () => {
+    if (tooOld) throw new Error('this device needs iOS or iPadOS 16.4 or newer');
     const [model, wasm] = await download(runtime ? [VOICES[name]] : [VOICES[name], RUNTIME], name);
     const ids = await (await fetch(new URL(`./model/${name}.json`, import.meta.url))).json();
     if (wasm) {
@@ -40,8 +42,12 @@ function voice(name) {
       ort.env.wasm.wasmBinary = wasm.buffer;
       ort.env.wasm.wasmPaths = { mjs: new URL('./vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href };
     }
+    postMessage({ type: 'step', step: 'engine' });
     const session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });
     const v = { session, ids };
+    postMessage({ type: 'step', step: 'pronunciation' });
+    await phonemize('hello', 'en-gb');
+    postMessage({ type: 'step', step: 'first words' });
     await run(v, 'Hello.', 1); // the first run is slow, so do it before anyone is waiting
     return v;
   })().catch(e => { delete loaded[name]; throw e; });

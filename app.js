@@ -122,10 +122,14 @@ function startVoice() {
   try { worker = new Worker(new URL('voice-worker.js', location.href), { type: 'module' }); }
   catch { return broken('This browser is too old for the built-in voice.'); }
   worker.onerror = () => { if (!voiceReady) broken('The built-in voice could not start.'); };
+  let step = 'download', watch;
+  const expect = s => { step = s; clearTimeout(watch); watch = setTimeout(() => broken('It stopped at: ' + step + '.'), 90000); }; // never sit there silently
   worker.onmessage = ({ data: d }) => {
+    if (voiceReady || d.type === 'ready' || d.type === 'broken') clearTimeout(watch); else expect(d.step || step);
+    if (d.type === 'step') return;
     if (d.type === 'progress' && voiceReady) toast(d.value < 1 ? `Getting that voice ready: ${Math.round(d.value * 100)}%` : 'Nearly there');
     else if (d.type === 'progress') { $('bar').style.width = d.value * 92 + '%'; if (d.value === 1) $('wakeText').textContent = 'Nearly there'; }
-    else if (d.type === 'ready') { if (!voiceReady) { voiceReady = true; canWake(); keepOffline(); } else toast('That voice is ready'); }
+    else if (d.type === 'ready') { if (!voiceReady) { voiceReady = true; voiceBroken = false; canWake(); keepOffline(); } else toast('That voice is ready'); }
     else if (d.type === 'broken') voiceReady ? toast('That voice did not load. Check the internet connection.') : broken(d.message);
     else { const j = jobs.get(d.id); jobs.delete(d.id); if (j) d.type === 'speech' ? j.ok(d) : j.no(new Error(d.message)); }
   };
@@ -135,10 +139,10 @@ function startVoice() {
 function keepOffline() { if ('serviceWorker' in navigator && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(() => {}); }
 const localVoice = () => S.voice === 'jenny' ? 'jenny' : 'cori';
 function broken(message) {
-  if (voiceReady) return;
+  if (voiceReady || voiceBroken) return;
   voiceBroken = true; $('bar').style.width = '0';
   if (S.elKey) return canWake();
-  $('wakeText').textContent = 'Try again'; $('wake').disabled = false; $('startNote').textContent = 'The voice did not load. Check the internet connection. (' + message + ')';
+  $('wakeText').textContent = 'Try again'; $('wake').disabled = false; $('startNote').textContent = 'The voice did not start: ' + message.replace(/^Error: /, '');
 }
 function canWake() { $('wake').disabled = false; $('bar').style.width = '100%'; $('wakeText').textContent = `Wake up ${S.name}`; $('startNote').hidden = true; }
 
