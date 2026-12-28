@@ -37,10 +37,10 @@ h1{margin:0 0 auto;font-size:clamp(38px,11vh,84px);line-height:1;font-weight:600
 .typing #phrases{display:none}
 .typing #controls{padding-bottom:6px}
 #say{display:flex;gap:8px;max-width:900px;margin:0 auto}
-#line{flex:1;height:46px;border:0;border-radius:23px;padding:0 18px;background:#fff;font-size:17px;-webkit-user-select:text;user-select:text}
-#line::placeholder{color:#7b675b}
+#line,.pairs{flex:1;height:46px;border:0;border-radius:23px;padding:0 18px;background:#fff;font-size:17px;-webkit-user-select:text;user-select:text}
+#line::placeholder,.pairs::placeholder{color:#7b675b}
 #go{background:var(--red);color:#fff;font-weight:600;flex:none}
-#settingsBtn,#keep{width:46px;padding:0;flex:none;display:grid;place-items:center}
+#settingsBtn,#keep,#friendBtn{width:46px;padding:0;flex:none;display:grid;place-items:center}
 #say svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 #toast{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:var(--ink);color:#fff;border-radius:18px;padding:8px 18px;font-size:15px;max-width:90%;text-align:center}
 
@@ -51,10 +51,25 @@ h2{margin:0;font-size:26px;font-weight:600}
 #closeSettings{background:var(--red);color:#fff}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:0 32px}
 .sheet label{display:flex;justify-content:space-between;margin:14px 0 4px;font-weight:600}
-.sheet output{font-weight:500}
+.sheet output{font-weight:500;flex:none;padding-left:8px}
 .sheet input:not([type=range]),.sheet select,.sheet textarea{width:100%;min-height:44px;border:2px solid #d9c7ae;border-radius:12px;padding:8px 12px;background:#fff;-webkit-user-select:text;user-select:text}
 .sheet input[type=range]{width:100%;height:36px;accent-color:var(--red)}
-#test,#editPhrases{background:#f3e3c8;margin-top:6px}
+#test,#editPhrases,#editTurns{background:#f3e3c8;margin-top:6px}
 #elOther{margin-top:8px}
 .hint{margin:4px 0 0;font-size:14px;color:#6a5344}.credits{margin-top:20px}
+/* Taking turns: the rabbit moves over and the friend's window opens beside it */
+body:not(.pair) .pairs,.pair #line{display:none}
+#ask{flex:1.6}
+.pair #friendBtn{background:var(--red);color:#fff}
+#rabbit{transition:height .3s,top .3s,transform .6s}
+#friend{position:absolute;right:max(4vw,env(safe-area-inset-right));top:50%;width:min(84%,44vw,84vh);aspect-ratio:1;max-height:88%;border:10px solid #fffaf0;border-radius:44px;overflow:hidden;background:#ffe0a1;transform:translateY(-50%) scale(.6);opacity:0;visibility:hidden;pointer-events:none;transition:transform .5s,opacity .4s,visibility 0s .5s}
+#friend svg{display:block;width:100%;height:100%}
+.together #friend{transform:translateY(-50%);opacity:1;visibility:visible;transition:transform .5s,opacity .4s}
+@media(orientation:landscape){.together #rabbit{transform:translateX(-23vw)}}
+@media(orientation:portrait){
+  #say{flex-wrap:wrap}#line{order:-1;flex:1 0 100%}#ask,#word{order:-1;flex:1 0 40%}#go{flex:1}
+  #friend{right:50%;top:max(3%,env(safe-area-inset-top));width:min(86vw,44vh);transform:translateX(50%) scale(.6)}
+  .together #friend{transform:translateX(50%)}
+}
 @media(orientation:portrait){#rabbit{top:14%;height:70%}h1{max-width:none}}
+@media(orientation:portrait){.together #rabbit{top:50%;height:50%}}

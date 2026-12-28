@@ -7,11 +7,16 @@ const DEFAULTS = {
   name: 'Bingey', voice: 'cori', pitch: 1.25, pace: 0.75, sync: 0, background: 'meadow', words: 'Bingey = Bingy',
   elKey: '', elVoice: 'h5EerLZbdVHFXe9rEGjM', elOther: '',
   phrases: ['Hello! It\'s me, {name}!', 'Shoes on, let\'s go!', 'Well done! That was brilliant!', 'Time to wash our hands.', 'Would you like a drink?', 'Dinner time! Come and sit with me.', 'Let\'s brush our teeth.', 'It\'s bath time. Splish, splash!', 'Can I have a wave?', 'Night night. Sleep well.'],
+  friendName: '', friendPitch: 1.4, pause: 5, praise: '{word}! Well done, {friend}!',
+  turns: ['mama', 'dada', 'more', 'ball', 'up', 'bye bye'].map(word => ({ ask: '', word })),
 };
 let S = { ...DEFAULTS };
 try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('rabbit-settings') || '{}') }; } catch {}
 const save = () => { try { localStorage.setItem('rabbit-settings', JSON.stringify(S)); } catch {} };
 const withName = t => t.replaceAll('{name}', S.name);
+const friendName = () => S.friendName.trim();
+const question = t => t.ask || `Can you say ${t.word}?`;
+const praise = t => (friendName() ? S.praise.replaceAll('{friend}', friendName()) : S.praise.replace(/,?\s*\{friend\}/g, '')).replaceAll('{word}', t.word);
 
 // ---------- Mouth shapes ----------
 // o: how open, w: wide (1) to round (-1), t: tongue up, f: teeth on lip
@@ -55,11 +60,13 @@ function mouthAt(track, t) {
 }
 
 // ---------- Drawing the rabbit ----------
-const el = Object.fromEntries(['head', 'earL', 'earR', 'armR', 'pupils', 'open', 'shut', 'brows', 'bodyG', 'mouthFill', 'mouthClipPath', 'mouthLine', 'tongue', 'teeth', 'gap'].map(i => [i, $(i)]));
-const m = { o: 0, w: 0, t: 0, f: 0 };
+const el = Object.fromEntries(['head', 'earL', 'earR', 'armR', 'pupils', 'open', 'shut', 'brows', 'bodyG', 'mouthFill', 'mouthClipPath', 'mouthLine', 'tongue', 'teeth', 'gap', 'fHead', 'fBody', 'fPupils', 'fOpen', 'fShut', 'fBrows'].map(i => [i, $(i)]));
+const fEl = { mouthFill: $('fMouthFill'), mouthClipPath: $('fMouthClipPath'), mouthLine: $('fMouthLine'), tongue: $('fTongue'), teeth: $('fTeeth'), gap: $('fGap') };
+const m = { o: 0, w: 0, t: 0, f: 0 }, fm = { ...m };
+let scene = null; // while taking turns: 'ask', 'friend', 'wait' or 'praise'
 let awake = false, blinkAt = 2, wave = 0, waveUntil = 0, bounce = 0, look = [0, 0], lookAt = 3, eyesShut = null;
 const mix = (a, b, k) => a + (b - a) * k;
-function drawMouth() {
+function drawMouth(el, m) {
   const W = 74 + (m.w > 0 ? 26 * m.w : 38 * m.w) - m.o * 6, H = m.o * 92, r = m.w < 0 ? 1 - m.w * .35 : 1;
   const top = `M${-W} -6Q0 ${26 - m.o * 24} ${W} -6`, bot = `C${W * .86 * r} ${15.5 + H * 1.33} ${-W * .86 * r} ${15.5 + H * 1.33} ${-W} -6`;
   const d = top + bot + 'Z';
@@ -72,10 +79,10 @@ function drawMouth() {
 let prev = 0;
 function frame(ms) {
   const t = ms / 1000, dt = Math.min(.05, t - prev || .016); prev = t;
-  const target = now ? mouthAt(now.track, (ctx.currentTime - now.start) * now.rate + .03 + S.sync / 1000) : REST;
-  const k = 1 - Math.exp(-dt / .032);
-  for (const n in m) m[n] = mix(m[n], target[n], n === 'o' && target.o === 0 ? 1 - Math.exp(-dt / .018) : k);
-  drawMouth();
+  const heard = now ? mouthAt(now.track, (ctx.currentTime - now.start) * now.rate + .03 + S.sync / 1000) : REST;
+  const target = now && now.friend ? REST : heard;
+  const follow = (m, target) => { for (const n in m) m[n] = mix(m[n], target[n], 1 - Math.exp(-dt / (n === 'o' && target.o === 0 ? .018 : .032))); };
+  follow(m, target); drawMouth(el, m);
   bounce = mix(bounce, target.o, 1 - Math.exp(-dt / .16));
   const breath = Math.sin(t * (awake ? 1.7 : 1.1)), sway = Math.sin(t * .7);
   el.head.setAttribute('transform', `translate(0 ${awake ? breath * 3 - bounce * 12 : 26 + breath * 5}) rotate(${awake ? sway * 1.6 + (now ? Math.sin(t * 2.3) * 1.4 : 0) : 7} 500 720)`);
@@ -85,13 +92,27 @@ function frame(ms) {
   wave = mix(wave, t < waveUntil ? 1 : 0, 1 - Math.exp(-dt / .15));
   el.armR.style.display = wave < .02 ? 'none' : '';
   el.armR.setAttribute('transform', `rotate(${(1 - wave) * 120 + wave * Math.sin(t * 9) * 9} 640 880)`);
-  if (t > lookAt) { look = now || Math.random() < .6 ? [0, 0] : [Math.random() * 16 - 8, Math.random() * 10 - 5]; lookAt = t + 1.5 + Math.random() * 3; }
+  if (scene === 'friend') { look = innerWidth > innerHeight ? [15, 0] : [0, -14]; lookAt = t + .4; }
+  else if (t > lookAt) { look = now || Math.random() < .6 ? [0, 0] : [Math.random() * 16 - 8, Math.random() * 10 - 5]; lookAt = t + 1.5 + Math.random() * 3; }
   el.pupils.setAttribute('transform', `translate(${look[0]} ${look[1]})`);
   if (t > blinkAt + .13) blinkAt = t + 2 + Math.random() * 3.5;
   const shut = !awake || t > blinkAt;
   if (shut !== eyesShut) { eyesShut = shut; el.open.style.display = shut ? 'none' : ''; el.shut.style.display = shut ? '' : 'none'; }
   el.brows.setAttribute('transform', `translate(0 ${-bounce * 14})`);
+  if (scene && scene !== 'ask') drawFriend(t, dt, now && now.friend ? heard : REST);
   requestAnimationFrame(frame);
+}
+let fBounce = 0;
+function drawFriend(t, dt, said) {
+  const big = { ...said, o: Math.min(1.15, said.o * 1.3) }; // open wider than the rabbit, so the shape is easy to copy
+  for (const n in fm) fm[n] = mix(fm[n], big[n], 1 - Math.exp(-dt / (n === 'o' && big.o === 0 ? .022 : .045)));
+  drawMouth(fEl, fm);
+  fBounce = mix(fBounce, big.o, 1 - Math.exp(-dt / .16));
+  const happy = scene === 'praise', blink = Math.abs(t % 4.3 - 2) < .065;
+  el.fHead.setAttribute('transform', `translate(0 ${Math.sin(t * 1.7) * 3 - fBounce * 6}) rotate(${Math.sin(t * .8) * (happy ? 3 : 1.2)} 400 620)`);
+  el.fBody.setAttribute('transform', `translate(0 ${Math.sin(t * 1.7) * 2})`);
+  el.fBrows.setAttribute('transform', `translate(0 ${-fBounce * 10})`);
+  el.fOpen.style.display = happy || blink ? 'none' : ''; el.fShut.style.display = happy || blink ? '' : 'none';
 }
 $('flowers').innerHTML = [[90, 800, '#fff'], [210, 850, '#ffd75e'], [330, 790, '#f58f7c'], [1290, 800, '#ffd75e'], [1410, 850, '#fff'], [1520, 800, '#f58f7c'], [1190, 860, '#fff'], [430, 865, '#fff']]
   .map(([x, y, c]) => `<g transform="translate(${x} ${y})" fill="${c}">${[0, 72, 144, 216, 288].map(a => `<circle r="9" cy="-12" transform="rotate(${a})"/>`).join('')}<circle r="7" fill="#e79a2f"/></g>`).join('');
@@ -103,18 +124,19 @@ function unlock() {
   ctx ||= new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-function play(clip, mine) {
+function play(clip, mine, friend) {
   return new Promise(done => {
     if (mine !== turn) return done();
     const src = ctx.createBufferSource(); src.buffer = clip.buffer; src.playbackRate.value = clip.rate;
     src.connect(ctx.destination);
     const start = ctx.currentTime + .05;
-    now = { track: clip.track, rate: clip.rate, start, src };
+    now = { track: clip.track, rate: clip.rate, start, src, friend };
     src.onended = () => { if (now && now.src === src) now = null; done(); };
     src.start(start);
   });
 }
-function stop() { turn++; if (now) { try { now.src.stop(); } catch {} now = null; } }
+function setScene(s) { scene = s; body.classList.toggle('together', !!s && s !== 'ask'); }
+function stop() { turn++; setScene(null); if (now) { try { now.src.stop(); } catch {} now = null; } }
 
 // The built-in voice, running in the background on this device
 const jobs = new Map(); let nextId = 1, worker, voiceReady = false, voiceBroken = false;
@@ -154,11 +176,11 @@ function remember(key, make) {
   }
   return clips.get(key);
 }
-function builtIn(text) {
-  const voice = localVoice(), pitch = +S.pitch;
-  return remember(['v', voice, pitch, S.pace, text].join('|'), () => new Promise((ok, no) => {
+function builtIn(text, friend) {
+  const voice = localVoice(), pitch = friend ? +S.friendPitch : +S.pitch, pace = friend ? Math.min(S.pace, .65) : S.pace; // the friend speaks slowly
+  return remember(['v', voice, pitch, pace, text].join('|'), () => new Promise((ok, no) => {
     if (!voiceReady) return no(new Error('The built-in voice is not ready.'));
-    const id = nextId++; jobs.set(id, { ok, no }); worker.postMessage({ id, text, voice, slowness: pitch / S.pace });
+    const id = nextId++; jobs.set(id, { ok, no }); worker.postMessage({ id, text, voice, slowness: pitch / pace });
   }).then(d => {
     const buffer = ctx.createBuffer(1, d.audio.length, 22050); buffer.copyToChannel(d.audio, 0);
     return { buffer, rate: pitch, track: mouthTrack(d.sounds, d.audio, 22050) }; // playing it faster lifts the pitch, like a cartoon
@@ -201,36 +223,57 @@ function spoken(text) {
 // Sentence by sentence, so the first one starts as soon as it is ready
 const sentences = t => (t.match(/[^.!?…]+[.!?…]*/g) || []).map(s => s.trim()).filter(s => /[\p{L}\p{N}]/u.test(s)).map(s => /[.!?…,]$/.test(s) ? s : s + '.');
 
-async function say(text, settle = 0) {
-  unlock(); stop();
-  const mine = turn, clean = spoken(text); if (!clean) return;
-  quiet(true);
-  const parts = S.voice === 'el' ? [clean] : sentences(clean);
-  let make = S.voice === 'el' && S.elKey ? elevenLabs : builtIn;
-  if (S.voice === 'el' && !S.elKey) toast('Add your ElevenLabs key in Settings. Using the built-in voice.');
-  const wait = new Promise(r => setTimeout(r, settle)); // let the keyboard slide away first
-  const ready = parts.map(p => make(p).catch(e => {
-    if (make === builtIn) throw e;
-    toast(e.message + '. Using the built-in voice.'); return builtIn(p);
+// Start making a line, and hand back its sentences so they can be played later
+function makeLine(text, friend) {
+  const clean = spoken(text), el = S.voice === 'el' && S.elKey && !(friend && voiceReady), make = el ? elevenLabs : builtIn;
+  const parts = el ? [clean] : sentences(clean);
+  const ready = parts.map(p => make(p, friend).catch(e => {
+    if (!el) throw e;
+    toast(e.message + '. Using the built-in voice.'); return builtIn(p, friend);
   }));
   ready.forEach(p => p.catch(() => {}));
-  try {
-    for (let i = 0; i < parts.length; i++) {
-      const clip = await ready[i]; if (!i) await wait;
-      if (mine !== turn) return;
-      if (/\b(hello|hi|hiya|bye|goodbye|wave|morning)\b/i.test(parts[i])) waveUntil = performance.now() / 1000 + 2.4;
-      await play(clip, mine);
-      if (mine !== turn) return;
-    }
-  } catch (e) { toast('That line did not work. ' + e.message); }
-  if (mine === turn) setTimeout(() => { if (mine === turn) quiet(false); }, 900);
+  return { parts, ready, friend };
+}
+async function playLine({ parts, ready, friend }, mine, wait) {
+  for (let i = 0; i < parts.length; i++) {
+    const clip = await ready[i]; if (!i) await wait;
+    if (mine !== turn) return;
+    if (!friend && /\b(hello|hi|hiya|bye|goodbye|wave|morning)\b/i.test(parts[i])) waveUntil = performance.now() / 1000 + 2.4;
+    await play(clip, mine, friend);
+    if (mine !== turn) return;
+  }
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function perform(script) {
+  unlock(); stop();
+  const mine = turn; quiet(true); $('toast').hidden = true;
+  if (S.voice === 'el' && !S.elKey) toast('Add your ElevenLabs key in Settings. Using the built-in voice.');
+  try { await script(mine); } catch (e) { if (mine === turn) toast('That line did not work. ' + e.message); }
+  if (mine !== turn) return;
+  setScene(null); setTimeout(() => { if (mine === turn) quiet(false); }, 900);
+}
+// settle: let the keyboard slide away first
+async function say(text, settle = 0) {
+  if (spoken(text)) await perform(mine => playLine(makeLine(text), mine, sleep(settle)));
+}
+// The rabbit asks, the friend says the word, there is a quiet gap to have a go, then the rabbit is pleased
+async function takeTurns(t, settle = 0) {
+  await perform(async mine => {
+    const ask = makeLine(question(t)), word = makeLine(t.word, true), after = makeLine(praise(t));
+    setScene('ask'); await playLine(ask, mine, sleep(settle));
+    await word.ready[0]; if (mine !== turn) return;
+    setScene('friend'); await playLine(word, mine, sleep(900)); if (mine !== turn) return;
+    setScene('wait'); await sleep(S.pause * 1000); if (mine !== turn) return;
+    setScene('praise'); await playLine(after, mine); await sleep(700);
+  });
 }
 
 // ---------- Controls ----------
-let idle;
+let idle, pair = false; // pair: the typing row is for taking turns
+const typingIn = () => ['line', 'ask', 'word'].includes(document.activeElement && document.activeElement.id);
 function quiet(on) {
   body.classList.toggle('quiet', on); clearTimeout(idle);
-  if (!on) idle = setTimeout(() => { if (document.activeElement !== $('line') && $('settings').hidden && !body.classList.contains('removing')) body.classList.add('quiet'); }, 12000);
+  if (!on) idle = setTimeout(() => { if (!typingIn() && $('settings').hidden && !body.classList.contains('removing')) body.classList.add('quiet'); }, 12000);
 }
 let toastTimer;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4500); }
@@ -238,15 +281,19 @@ function drawPhrases() {
   const box = $('phrases'); box.replaceChildren();
   const removing = body.classList.contains('removing');
   if (removing) { const b = document.createElement('button'); b.type = 'button'; b.className = 'finish'; b.textContent = 'Done removing'; b.onclick = () => { body.classList.remove('removing'); drawPhrases(); quiet(false); }; box.append(b); }
-  S.phrases.forEach((p, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = (removing ? 'Remove: ' : '') + withName(p);
-    b.onclick = () => { if (removing) { S.phrases = S.phrases.filter((_, j) => j !== i); save(); drawPhrases(); } else say(p); };
+  const list = pair ? 'turns' : 'phrases', label = p => pair ? (p.ask ? withName(p.ask) + ' ' : '') + p.word : withName(p);
+  S[list].forEach((p, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = (removing ? 'Remove: ' : '') + label(p);
+    b.onclick = () => { if (removing) { S[list] = S[list].filter((_, j) => j !== i); save(); drawPhrases(); } else pair ? takeTurns(p) : say(p); };
     box.append(b);
   });
 }
 function applyName() {
   document.querySelectorAll('[data-name]').forEach(e => e.textContent = S.name);
   $('line').placeholder = `Type what ${S.name} should say`; $('line').setAttribute('aria-label', `What ${S.name} should say`);
+  const friend = friendName() || 'Friend';
+  $('ask').placeholder = `${S.name}: Can you say…?`; $('ask').setAttribute('aria-label', `What ${S.name} asks`);
+  $('word').placeholder = `${friend}: mama`; $('word').setAttribute('aria-label', `The word ${friend} says`);
   document.title = S.name === 'Bingey' ? 'Bingey the rabbit' : S.name; drawPhrases();
   if (voiceReady) $('wakeText').textContent = `Wake up ${S.name}`;
 }
@@ -256,30 +303,52 @@ $('wake').onclick = () => {
   say('Hello! It\'s me, {name}!').then(prepare);
 };
 async function prepare() { // get saved phrases ready so they start at once
-  for (const p of [...S.phrases]) for (const s of sentences(spoken(p))) {
-    while (jobs.size || now || document.activeElement === $('line')) await new Promise(r => setTimeout(r, 400));
+  const lines = pair ? S.turns.flatMap(t => [[question(t)], [t.word, true], [praise(t)]]) : S.phrases.map(p => [p]);
+  for (const [p, friend] of lines) for (const s of sentences(spoken(p))) {
+    while (jobs.size || now || scene || typingIn()) await new Promise(r => setTimeout(r, 400));
     if (S.voice === 'el') return;
-    await builtIn(s).catch(() => {});
+    await builtIn(s, friend).catch(() => {});
   }
 }
+function setPair(on) {
+  pair = on; body.classList.toggle('pair', on); $('friendBtn').setAttribute('aria-pressed', on); $('go').textContent = on ? 'Play' : 'Say it';
+  body.classList.remove('removing'); drawPhrases();
+}
+$('friendBtn').onclick = () => { setPair(!pair); quiet(false); prepare(); };
+function typedTurn() { // the two boxes, or nothing if there is no word yet
+  const word = $('word').value.trim(), ask = $('ask').value.trim();
+  if (/[\p{L}\p{N}]/u.test(word)) return { ask, word };
+  toast(`Type the word for ${friendName() || 'the friend'} to say.`); $('word').focus();
+}
 $('say').onsubmit = e => {
-  e.preventDefault(); const t = $('line').value.trim(); if (!t) return;
+  e.preventDefault();
+  if (pair) {
+    const t = typedTurn(); if (!t) return;
+    const typing = body.classList.contains('typing');
+    $('ask').value = $('word').value = ''; document.activeElement.blur(); takeTurns(t, typing ? 450 : 0); return;
+  }
+  const t = $('line').value.trim(); if (!t) return;
   const typing = body.classList.contains('typing');
   $('line').value = ''; $('line').blur(); say(t, typing ? 450 : 0);
 };
 $('keep').onpointerdown = e => e.preventDefault(); // keep the keyboard up
 $('keep').onclick = () => {
+  if (pair) {
+    const t = typedTurn(); if (!t) return;
+    if (!S.turns.some(x => x.ask === t.ask && x.word === t.word)) { S.turns = [t, ...S.turns]; save(); drawPhrases(); }
+    $('ask').value = $('word').value = ''; toast('Saved'); return;
+  }
   const t = $('line').value.trim(); if (!t) return toast('Type a phrase first, then press the plus to save it.');
   if (!S.phrases.includes(t)) { S.phrases = [t, ...S.phrases]; save(); drawPhrases(); }
   $('line').value = ''; toast('Saved');
 };
 app.addEventListener('pointerdown', e => {
   if (!awake || !$('settings').hidden) return;
-  if (now && !e.target.closest('#controls')) { stop(); quiet(false); }
+  if ((now || scene) && !e.target.closest('#controls')) { stop(); quiet(false); }
   else if (body.classList.contains('quiet') && !jobs.size) quiet(false);
-  else if (!body.classList.contains('quiet')) { if (!e.target.closest('#controls')) $('line').blur(); quiet(false); }
+  else if (!body.classList.contains('quiet')) { if (!e.target.closest('#controls')) document.activeElement.blur(); quiet(false); }
 });
-$('line').onfocus = () => quiet(false);
+for (const i of ['line', 'ask', 'word']) $(i).onfocus = () => quiet(false);
 let pause;
 $('line').addEventListener('input', () => { // start working on the line during a pause in typing, so it is ready when sent
   clearTimeout(pause); if (S.voice === 'el') return;
@@ -289,30 +358,31 @@ $('line').addEventListener('input', () => { // start working on the line during 
   }, 500);
 });
 
-const FIELDS = ['name', 'voice', 'pitch', 'pace', 'sync', 'background', 'words', 'elKey', 'elVoice', 'elOther'];
+const FIELDS = ['name', 'voice', 'pitch', 'pace', 'sync', 'background', 'words', 'elKey', 'elVoice', 'elOther', 'friendName', 'friendPitch', 'pause', 'praise'];
 function labels() {
   $('pitchOut').textContent = Math.round((S.pitch - 1) * 100) + '% up';
   $('paceOut').textContent = S.pace < .65 ? 'slow' : S.pace < .9 ? 'gentle' : 'brisk';
   $('syncOut').textContent = +S.sync ? `${Math.abs(S.sync / 1000).toFixed(2)} s ${S.sync > 0 ? 'earlier' : 'later'}` : 'as is';
+  $('friendPitchOut').textContent = Math.round((S.friendPitch - 1) * 100) + '% up'; $('pauseOut').textContent = S.pause + ' seconds';
   $('elOther').hidden = S.elVoice !== 'other'; body.dataset.scene = S.background;
 }
 for (const f of FIELDS) {
   $(f).value = S[f];
-  $(f).oninput = () => { S[f] = $(f).type === 'range' ? +$(f).value : $(f).value; if (f === 'name') { S.name = S.name.trim() || 'Bingey'; applyName(); } save(); labels(); if (f === 'voice' && voiceReady && S.voice !== 'el') worker.postMessage({ voice: localVoice() }); };
+  $(f).oninput = () => { S[f] = $(f).type === 'range' ? +$(f).value : $(f).value; if (f === 'name') { S.name = S.name.trim() || 'Bingey'; applyName(); } if (f === 'friendName') applyName(); save(); labels(); if (f === 'voice' && voiceReady && S.voice !== 'el') worker.postMessage({ voice: localVoice() }); };
 }
 $('settingsBtn').onclick = () => { stop(); $('settings').hidden = false; };
 $('closeSettings').onclick = () => { $('settings').hidden = true; body.classList.remove('removing'); drawPhrases(); quiet(false); prepare(); };
 $('test').onclick = () => { $('settings').hidden = true; say('Hello! It\'s me, {name}. Shall we play a game?').then(() => { if (!now) $('settings').hidden = false; }); };
-$('editPhrases').onclick = () => { $('settings').hidden = true; body.classList.add('removing'); drawPhrases(); quiet(false); };
+for (const [id, on] of [['editPhrases', false], ['editTurns', true]]) $(id).onclick = () => { $('settings').hidden = true; setPair(on); body.classList.add('removing'); drawPhrases(); quiet(false); };
 
 // Fit the stage to whatever the on-screen keyboard leaves
 function fit() {
   const v = window.visualViewport; if (!v) return;
   app.style.height = v.height + 'px'; app.style.top = v.offsetTop + 'px';
-  body.classList.toggle('typing', document.activeElement === $('line') && v.height < 330);
+  body.classList.toggle('typing', typingIn() && v.height < 330);
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
-$('line').addEventListener('focus', () => setTimeout(fit, 350)); $('line').addEventListener('blur', () => setTimeout(fit, 50));
+for (const i of ['line', 'ask', 'word']) { $(i).addEventListener('focus', () => setTimeout(fit, 350)); $(i).addEventListener('blur', () => setTimeout(fit, 50)); }
 
 let lock;
 async function stayOn() { try { lock = await navigator.wakeLock.request('screen'); } catch {} }
