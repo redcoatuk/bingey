@@ -140,7 +140,8 @@ function play(clip, mine, friend) {
   });
 }
 function setScene(s) { scene = s; body.classList.toggle('together', !!s && s !== 'ask'); }
-function stop() { turn++; setScene(null); if (now) { try { now.src.stop(); } catch {} now = null; } }
+let busy = false; // from the moment a line is asked for until it has been said
+function stop() { turn++; busy = false; setScene(null); if (now) { try { now.src.stop(); } catch {} now = null; } }
 
 // The built-in voice, running in the background on this device
 const jobs = new Map(); let nextId = 1, worker, voiceReady = false, voiceBroken = false;
@@ -176,7 +177,7 @@ const clips = new Map();
 function remember(key, make) {
   if (!clips.has(key)) {
     const p = make(); clips.set(key, p); p.catch(() => clips.delete(key));
-    if (clips.size > 60) clips.delete(clips.keys().next().value);
+    if (clips.size > 120) clips.delete(clips.keys().next().value);
   }
   return clips.get(key);
 }
@@ -250,11 +251,11 @@ async function playLine({ parts, ready, friend }, mine, wait) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function perform(script) {
   unlock(); stop();
-  const mine = turn; quiet(true); $('toast').hidden = true;
+  const mine = turn; busy = true; quiet(true); $('toast').hidden = true;
   if (S.voice === 'el' && !S.elKey) toast('Add your ElevenLabs key in Settings. Using the built-in voice.');
   try { await script(mine); } catch (e) { if (mine === turn) toast('That line did not work. ' + e.message); }
   if (mine !== turn) return;
-  setScene(null); setTimeout(() => { if (mine === turn) quiet(false); }, 900);
+  busy = false; setScene(null); setTimeout(() => { if (mine === turn) quiet(false); }, 900);
 }
 // settle: let the keyboard slide away first
 async function say(text, settle = 0) {
@@ -273,28 +274,30 @@ async function takeTurns(t, settle = 0) {
 }
 
 // ---------- Controls ----------
-let idle, pair = false; // pair: the typing row is for taking turns
+let idle;
+const quarters = matchMedia('(orientation:landscape) and (min-width:900px) and (min-height:600px)'); // controls at the sides, not below
 const typingIn = () => ['line', 'ask', 'word'].includes(document.activeElement && document.activeElement.id);
 function quiet(on) {
   body.classList.toggle('quiet', on); clearTimeout(idle);
-  if (!on) idle = setTimeout(() => { if (!typingIn() && $('settings').hidden && !body.classList.contains('removing')) body.classList.add('quiet'); }, 12000);
+  if (on) $('view').scrollTo({ top: 0, behavior: 'smooth' });
+  else if (!quarters.matches) idle = setTimeout(() => body.classList.add('quiet'), 12000); // hides the arrow
 }
 let toastTimer;
 function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 4500); }
+let removing = null; // 'phrases' or 'turns' while taking saved ones away
 function drawPhrases() {
-  const box = $('phrases'); box.replaceChildren();
-  const removing = body.classList.contains('removing');
-  if (removing) { const b = document.createElement('button'); b.type = 'button'; b.className = 'finish'; b.textContent = 'Done removing'; b.onclick = () => { body.classList.remove('removing'); drawPhrases(); quiet(false); }; box.append(b); }
-  const list = pair ? 'turns' : 'phrases', label = p => pair ? (p.ask ? withName(p.ask) + ' ' : '') + p.word : withName(p);
-  S[list].forEach((p, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = (removing ? 'Remove: ' : '') + label(p);
-    b.onclick = () => { if (removing) { S[list] = S[list].filter((_, j) => j !== i); save(); drawPhrases(); } else pair ? takeTurns(p) : say(p); };
-    box.append(b);
-  });
+  drawSaved('phrases', withName, say);
+  drawSaved('turns', t => (t.ask ? withName(t.ask) + ' ' : '') + t.word, takeTurns);
+}
+function drawSaved(list, label, run) {
+  const box = $(list), off = removing === list; box.replaceChildren(); box.classList.toggle('removing', off);
+  const add = (text, act) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = act; box.append(b); return b; };
+  if (off) add('Done removing', () => { removing = null; drawPhrases(); }).className = 'finish';
+  S[list].forEach((p, i) => add((off ? 'Remove: ' : '') + label(p), () => { if (off) { S[list] = S[list].filter((_, j) => j !== i); save(); drawPhrases(); } else run(p, settle()); }));
 }
 function applyName() {
   document.querySelectorAll('[data-name]').forEach(e => e.textContent = S.name);
-  $('line').placeholder = `Type what ${S.name} should say`; $('line').setAttribute('aria-label', `What ${S.name} should say`);
+  $('sayTitle').textContent = `${S.name} says`; $('line').placeholder = 'Type a line'; $('line').setAttribute('aria-label', `What ${S.name} should say`);
   const friend = friendName() || 'Friend';
   $('ask').placeholder = `${S.name}: Can you say…?`; $('ask').setAttribute('aria-label', `What ${S.name} asks`);
   $('word').placeholder = `${friend}: mama`; $('word').setAttribute('aria-label', `The word ${friend} says`);
@@ -303,54 +306,51 @@ function applyName() {
 }
 $('wake').onclick = () => {
   if (voiceBroken && !S.elKey) return location.reload();
-  unlock(); awake = true; body.classList.remove('asleep'); $('start').hidden = true; $('controls').hidden = false; stayOn();
+  unlock(); awake = true; body.classList.remove('asleep'); $('start').hidden = true; $('controls').hidden = $('down').hidden = false; stayOn();
   say('Hello! It\'s me, {name}!').then(prepare);
 };
 async function prepare() { // get saved phrases ready so they start at once
-  const lines = pair ? S.turns.flatMap(t => [[question(t)], [t.word, true], [praise(t)]]) : S.phrases.map(p => [p]);
+  const lines = [...S.phrases.map(p => [p]), ...S.turns.flatMap(t => [[question(t)], [t.word, true], [praise(t)]])];
   for (const [p, friend] of lines) for (const s of sentences(spoken(p))) {
     while (jobs.size || now || scene || typingIn()) await new Promise(r => setTimeout(r, 400));
     if (S.voice === 'el') return;
     await builtIn(s, friend).catch(() => {});
   }
 }
-function setPair(on) {
-  pair = on; body.classList.toggle('pair', on); $('friendBtn').setAttribute('aria-pressed', on); $('go').textContent = on ? 'Play' : 'Say it';
-  body.classList.remove('removing'); drawPhrases();
-}
-$('friendBtn').onclick = () => { setPair(!pair); quiet(false); prepare(); };
-function typedTurn() { // the two boxes, or nothing if there is no word yet
-  const word = $('word').value.trim(), ask = $('ask').value.trim();
-  if (/[\p{L}\p{N}]/u.test(word)) return { ask, word };
-  toast(`Type the word for ${friendName() || 'the friend'} to say.`); $('word').focus();
+$('down').onclick = () => $('view').scrollTo({ top: $('controls').offsetTop, behavior: 'smooth' });
+$('up').onclick = () => { document.activeElement.blur(); $('view').scrollTo({ top: 0, behavior: 'smooth' }); };
+// Put the keyboard away and give the screen a moment to settle before speaking
+function settle() {
+  const wait = typingIn() || $('view').scrollTop > 0; document.activeElement.blur(); return wait ? 650 : 0;
 }
 $('say').onsubmit = e => {
-  e.preventDefault();
-  if (pair) {
-    const t = typedTurn(); if (!t) return;
-    const typing = body.classList.contains('typing');
-    $('ask').value = $('word').value = ''; document.activeElement.blur(); takeTurns(t, typing ? 450 : 0); return;
-  }
-  const t = $('line').value.trim(); if (!t) return;
-  const typing = body.classList.contains('typing');
-  $('line').value = ''; $('line').blur(); say(t, typing ? 450 : 0);
+  e.preventDefault(); const t = $('line').value.trim(); if (!t) return;
+  $('line').value = ''; say(t, settle());
 };
-$('keep').onpointerdown = e => e.preventDefault(); // keep the keyboard up
+for (const id of ['keep', 'keepTurn']) $(id).onpointerdown = e => e.preventDefault(); // keep the keyboard up
 $('keep').onclick = () => {
-  if (pair) {
-    const t = typedTurn(); if (!t) return;
-    if (!S.turns.some(x => x.ask === t.ask && x.word === t.word)) { S.turns = [t, ...S.turns]; save(); drawPhrases(); }
-    $('ask').value = $('word').value = ''; toast('Saved'); return;
-  }
   const t = $('line').value.trim(); if (!t) return toast('Type a phrase first, then press the plus to save it.');
   if (!S.phrases.includes(t)) { S.phrases = [t, ...S.phrases]; save(); drawPhrases(); }
   $('line').value = ''; toast('Saved');
 };
+function typedTurn() { // the two boxes, or nothing if there is no word yet
+  const word = $('word').value.trim(), ask = $('ask').value.trim();
+  if (/[\p{L}\p{N}]/u.test(word)) { $('ask').value = $('word').value = ''; return { ask, word }; }
+  toast(`Type the word for ${friendName() || 'the friend'} to say.`); $('word').focus();
+}
+$('turn').onsubmit = e => { e.preventDefault(); const t = typedTurn(); if (t) takeTurns(t, settle()); };
+$('keepTurn').onclick = () => {
+  const t = typedTurn(); if (!t) return;
+  if (!S.turns.some(x => x.ask === t.ask && x.word === t.word)) { S.turns = [t, ...S.turns]; save(); drawPhrases(); }
+  toast('Saved');
+};
 app.addEventListener('pointerdown', e => {
   if (!awake || !$('settings').hidden) return;
-  if ((now || scene) && !e.target.closest('#controls')) { stop(); quiet(false); }
-  else if (body.classList.contains('quiet') && !jobs.size) quiet(false);
-  else if (!body.classList.contains('quiet')) { if (!e.target.closest('#controls')) document.activeElement.blur(); quiet(false); }
+  if (e.target.closest('#controls .card, #down')) return;
+  if (busy) { stop(); quiet(false); }
+  else if (body.classList.contains('quiet')) quiet(false);
+  else if (typingIn()) document.activeElement.blur();
+  else quiet(quarters.matches); // at the sides, a tap on the rabbit clears the screen for the TV
 });
 for (const i of ['line', 'ask', 'word']) $(i).onfocus = () => quiet(false);
 let pause;
@@ -375,15 +375,16 @@ for (const f of FIELDS) {
   $(f).oninput = () => { S[f] = $(f).type === 'range' ? +$(f).value : $(f).value; if (f === 'name') { S.name = S.name.trim() || 'Bingey'; applyName(); } if (f === 'friendName') applyName(); save(); labels(); if (f === 'voice' && voiceReady && S.voice !== 'el') worker.postMessage({ voice: localVoice() }); };
 }
 $('settingsBtn').onclick = () => { stop(); $('settings').hidden = false; };
-$('closeSettings').onclick = () => { $('settings').hidden = true; body.classList.remove('removing'); drawPhrases(); quiet(false); prepare(); };
+$('closeSettings').onclick = () => { $('settings').hidden = true; quiet(false); prepare(); };
 $('test').onclick = () => { $('settings').hidden = true; say('Hello! It\'s me, {name}. Shall we play a game?').then(() => { if (!now) $('settings').hidden = false; }); };
-for (const [id, on] of [['editPhrases', false], ['editTurns', true]]) $(id).onclick = () => { $('settings').hidden = true; setPair(on); body.classList.add('removing'); drawPhrases(); quiet(false); };
+for (const [id, list] of [['editPhrases', 'phrases'], ['editTurns', 'turns']]) $(id).onclick = () => { $('settings').hidden = true; removing = list; drawPhrases(); quiet(false); $(list).parentElement.scrollIntoView(); };
 
 // Fit the stage to whatever the on-screen keyboard leaves
 function fit() {
   const v = window.visualViewport; if (!v) return;
   app.style.height = v.height + 'px'; app.style.top = v.offsetTop + 'px';
-  body.classList.toggle('typing', typingIn() && v.height < 330);
+  if (!typingIn()) app.style.setProperty('--full', v.height + 'px'); // the stage keeps its size while the keyboard is up
+  else if (!quarters.matches) document.activeElement.closest('form').scrollIntoView({ block: 'start' });
 }
 if (window.visualViewport) { visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); }
 for (const i of ['line', 'ask', 'word']) { $(i).addEventListener('focus', () => setTimeout(fit, 350)); $(i).addEventListener('blur', () => setTimeout(fit, 50)); }
