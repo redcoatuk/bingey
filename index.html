@@ -18,6 +18,8 @@
 </head>
 <body data-scene="meadow">
 <div id="app">
+ <div id="view">
+ <div id="stage">
   <svg id="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
     <defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
     <rect width="1600" height="900" fill="url(#sky)"/>
@@ -115,18 +117,29 @@
     <p id="startNote">The first time takes a minute or so. Sideways looks best.</p>
   </div>
 
+  <button id="down" type="button" aria-label="Go down to the controls" hidden><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+ </div>
+
   <div id="controls" hidden>
-    <div id="phrases" aria-label="Saved phrases"></div>
-    <form id="say" autocomplete="off">
-      <button id="settingsBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
-      <button id="friendBtn" type="button" aria-label="Take turns with a friend" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 12v.5M15 12v.5M9 16q3 2.4 6 0M6 6.500a2.500 2.500 0 1 1 3-1M18 6.500a2.500 2.500 0 1 0-3-1"/></svg></button>
-      <input id="ask" class="pairs" type="text" maxlength="200" enterkeyhint="next" autocapitalize="sentences">
-      <input id="word" class="pairs" type="text" maxlength="80" enterkeyhint="send" autocapitalize="none">
-      <input id="line" type="text" maxlength="400" placeholder="Type what Bingey should say" aria-label="What to say" enterkeyhint="send" autocapitalize="sentences">
-      <button id="keep" type="button" aria-label="Save this phrase"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
-      <button id="go" type="submit">Say it</button>
-    </form>
+    <section class="card">
+      <header><h2 id="sayTitle"></h2><button id="settingsBtn" type="button" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button></header>
+      <form id="say" autocomplete="off">
+        <input id="line" type="text" maxlength="400" enterkeyhint="send" autocapitalize="sentences">
+        <div class="row"><button id="go" class="main" type="submit">Say it</button><button id="keep" type="button" aria-label="Save this phrase"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      </form>
+      <div id="phrases" class="saved" aria-label="Saved phrases"></div>
+    </section>
+    <section class="card">
+      <header><h2>Take turns</h2><button id="up" type="button" aria-label="Go back up"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7"/></svg></button></header>
+      <form id="turn" autocomplete="off">
+        <input id="ask" type="text" maxlength="200" enterkeyhint="next" autocapitalize="sentences">
+        <input id="word" type="text" maxlength="80" enterkeyhint="send" autocapitalize="none">
+        <div class="row"><button class="main" type="submit">Play</button><button id="keepTurn" type="button" aria-label="Save this word"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+      </form>
+      <div id="turns" class="saved" aria-label="Saved words"></div>
+    </section>
   </div>
+ </div>
   <p id="toast" role="status" hidden></p>
 
   <section id="settings" hidden aria-label="Settings">
@@ -165,7 +178,7 @@
           <label for="praise">What the rabbit says afterwards</label><input id="praise" maxlength="200">
           <p class="hint">{word} and {friend} are filled in for you.</p>
           <label>Saved words</label><button id="editTurns" type="button">Remove words</button>
-          <p class="hint">Press the smiling face next to the typing box to take turns.</p>
+          <p class="hint">Add one by typing it and pressing the plus.</p>
         </div>
       </div>
       <p class="hint credits">Built-in voice: Piper voices Cori (Bryce Beattie, from LibriVox) and Jenny (Dioco), with espeak-ng (GPL 3) and ONNX Runtime (MIT).</p>

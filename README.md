@@ -3,7 +3,8 @@
 A talking cartoon rabbit for a phone, tablet or TV. Type a line, or tap a saved phrase, and the rabbit says it with its mouth moving in time.
 
 - The voice runs on the device. Nothing you type is sent anywhere, and there is no account.
-- Press the smiling face to take turns: the rabbit asks for a word, a cartoon friend says it slowly in a window, there is a quiet gap to have a go, then the rabbit says well done.
+- Under "Take turns", the rabbit asks for a word, a cartoon friend says it slowly in a window, there is a quiet gap to have a go, then the rabbit says well done.
+- On a tablet held sideways the controls sit in the left and right quarters. Otherwise they are below the rabbit: scroll down.
 - Settings, names and saved phrases stay in the browser on that device.
 - ElevenLabs is optional. The key is typed into Settings and kept on that device only; never put a key in this repository.
 

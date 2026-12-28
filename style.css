@@ -7,13 +7,17 @@
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--sky1);overscroll-behavior:none}
 body{color:var(--ink);font:500 16px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-/* #app follows the part of the screen the keyboard leaves free */
+/* #app follows the part of the screen the keyboard leaves free. The stage fills the screen and the controls are
+   below it, a scroll away. On a tablet held sideways they sit in the left and right quarters instead. */
 #app{position:fixed;left:0;right:0;top:0;height:100%;overflow:hidden}
+#view{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:none;scrollbar-width:none}
+#view::-webkit-scrollbar{display:none}
+.asleep #view{overflow:hidden}
+#stage{position:relative;height:var(--full,100%);overflow:hidden}
 #scene,#rabbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #rabbit{top:3%;height:97%;overflow:visible;transition:height .3s,top .3s}
 .fur{fill:#2f2b36}
 [data-scene=night] .fur{stroke:#6c6890;stroke-width:6}
-.typing #rabbit{top:0;height:calc(100% - 58px)}
 #zzz{display:none}.asleep #zzz{display:block}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;border-radius:22px;min-height:44px;padding:0 18px;background:var(--paper)}
@@ -27,21 +31,33 @@ h1{margin:0 0 auto;font-size:clamp(38px,11vh,84px);line-height:1;font-weight:600
 #bar{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--red)}
 #startNote{margin:0;font-size:14px;background:var(--paper);border-radius:14px;padding:6px 12px;max-width:250px}
 
-#controls{position:absolute;left:0;right:0;bottom:0;padding:0 max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));transition:opacity .25s,transform .25s}
-.quiet #controls{opacity:0;transform:translateY(30px);pointer-events:none}
-#phrases{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#phrases::-webkit-scrollbar{display:none}
-#phrases button{flex:none;max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.removing #phrases button{background:#ffd9d2;color:#8c1d16}
-.removing #phrases .finish{background:var(--ink);color:#fff}
-.typing #phrases{display:none}
-.typing #controls{padding-bottom:6px}
-#say{display:flex;gap:8px;max-width:900px;margin:0 auto}
-#line,.pairs{flex:1;height:46px;border:0;border-radius:23px;padding:0 18px;background:#fff;font-size:17px;-webkit-user-select:text;user-select:text}
-#line::placeholder,.pairs::placeholder{color:#7b675b}
-#go{background:var(--red);color:#fff;font-weight:600;flex:none}
-#settingsBtn,#keep,#friendBtn{width:46px;padding:0;flex:none;display:grid;place-items:center}
-#say svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+#controls{min-height:var(--full,100%);display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--hill3);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.card{background:#fff0d9;border-radius:26px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px;scroll-margin-top:12px}
+.card header{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+.card h2{font-size:20px;padding-left:6px;overflow-wrap:anywhere}
+.card form{display:grid;gap:8px;scroll-margin-top:8px}
+.card input{width:100%;height:46px;border:0;border-radius:23px;padding:0 16px;background:#fff;font-size:17px;-webkit-user-select:text;user-select:text}
+.card input::placeholder{color:#7b675b}
+.row{display:flex;gap:8px}
+.main{background:var(--red);color:#fff;font-weight:600;flex:1}
+#settingsBtn,#keep,#keepTurn,#up,#down{width:46px;height:46px;padding:0;flex:none;display:grid;place-items:center}
+.card svg,#down svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.saved{display:flex;flex-wrap:wrap;align-content:flex-start;gap:8px;overflow-y:auto;scrollbar-width:none}
+.saved button{max-width:100%;text-align:left;line-height:1.2;padding:8px 16px}
+.saved.removing button{background:#ffd9d2;color:#8c1d16}
+.saved.removing .finish{background:var(--ink);color:#fff}
+#down{position:absolute;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);border-radius:50%;transition:opacity .25s}
+.quiet #down{opacity:0;pointer-events:none}
+@media(orientation:landscape) and (max-height:599px){#turn{grid-template-columns:1.5fr 1fr}#turn .row{grid-column:1/-1}}
+@media(orientation:portrait){#controls{grid-template-columns:1fr;align-content:start}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){
+  #view{overflow:hidden}#down,#up{display:none}
+  #controls{position:absolute;inset:0;grid-template-columns:1fr 1fr;gap:50%;background:none;pointer-events:none;min-height:0}
+  .card{pointer-events:auto;min-height:0;transition:transform .5s,visibility 0s}
+  .card:first-child{margin-right:-1px}
+  .quiet .card{transform:translateX(-120%);visibility:hidden;transition:transform .5s,visibility 0s .5s}
+  .quiet .card:last-child{transform:translateX(120%)}
+}
 #toast{position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);margin:0;background:var(--ink);color:#fff;border-radius:18px;padding:8px 18px;font-size:15px;max-width:90%;text-align:center}
 
 #settings{position:absolute;inset:0;background:var(--paper);overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -58,18 +74,14 @@ h2{margin:0;font-size:26px;font-weight:600}
 #elOther{margin-top:8px}
 .hint{margin:4px 0 0;font-size:14px;color:#6a5344}.credits{margin-top:20px}
 /* Taking turns: the rabbit moves over and the friend's window opens beside it */
-body:not(.pair) .pairs,.pair #line{display:none}
-#ask{flex:1.6}
-.pair #friendBtn{background:var(--red);color:#fff}
 #rabbit{transition:height .3s,top .3s,transform .6s}
 #friend{position:absolute;right:max(4vw,env(safe-area-inset-right));top:50%;width:min(84%,44vw,84vh);aspect-ratio:1;max-height:88%;border:10px solid #fffaf0;border-radius:44px;overflow:hidden;background:#ffe0a1;transform:translateY(-50%) scale(.6);opacity:0;visibility:hidden;pointer-events:none;transition:transform .5s,opacity .4s,visibility 0s .5s}
 #friend svg{display:block;width:100%;height:100%}
 .together #friend{transform:translateY(-50%);opacity:1;visibility:visible;transition:transform .5s,opacity .4s}
 @media(orientation:landscape){.together #rabbit{transform:translateX(-23vw)}}
 @media(orientation:portrait){
-  #say{flex-wrap:wrap}#line{order:-1;flex:1 0 100%}#ask,#word{order:-1;flex:1 0 40%}#go{flex:1}
   #friend{right:50%;top:max(3%,env(safe-area-inset-top));width:min(86vw,44vh);transform:translateX(50%) scale(.6)}
   .together #friend{transform:translateX(50%)}
 }
-@media(orientation:portrait){#rabbit{top:14%;height:70%}h1{max-width:none}}
+@media(orientation:portrait){#rabbit{top:20%;height:80%}h1{max-width:none}}
 @media(orientation:portrait){.together #rabbit{top:50%;height:50%}}
