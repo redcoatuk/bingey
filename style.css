@@ -8,7 +8,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--sky1);overscroll-behavior:none}
 body{color:var(--ink);font:500 16px/1.4 Fredoka,"Arial Rounded MT Bold",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 /* #app follows the part of the screen the keyboard leaves free. The stage fills the screen and the controls are
-   below it, a scroll away. On a tablet held sideways they sit in the left and right quarters instead. */
+   below it, a scroll away. On a tablet held sideways they sit at the left and right edges instead. */
 #app{position:fixed;left:0;right:0;top:0;height:100%;overflow:hidden}
 #view{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:none;scrollbar-width:none}
 #view::-webkit-scrollbar{display:none}
@@ -52,9 +52,10 @@ h1{margin:0 0 auto;font-size:clamp(38px,11vh,84px);line-height:1;font-weight:600
 @media(orientation:portrait){#controls{grid-template-columns:1fr;align-content:start}}
 @media(orientation:landscape) and (min-width:900px) and (min-height:600px){
   #view{overflow:hidden}#down,#up{display:none}
-  #controls{position:absolute;inset:0;grid-template-columns:1fr 1fr;gap:50%;background:none;pointer-events:none;min-height:0}
+  #controls{position:absolute;inset:0;grid-template-columns:15% 15%;gap:0;justify-content:space-between;padding:0;background:none;pointer-events:none;min-height:0}
+  .card{margin:max(8px,env(safe-area-inset-top)) 6px max(8px,env(safe-area-inset-bottom));padding:6px 8px 8px;border-radius:22px}
+  .card h2{font-size:17px;padding-left:4px}.card input{padding:0 12px;font-size:16px}.row{gap:6px}.main{padding:0 8px}.saved{gap:6px}.saved button{padding:8px 12px;font-size:15px}
   .card{pointer-events:auto;min-height:0;transition:transform .5s,visibility 0s}
-  .card:first-child{margin-right:-1px}
   .quiet .card{transform:translateX(-120%);visibility:hidden;transition:transform .5s,visibility 0s .5s}
   .quiet .card:last-child{transform:translateX(120%)}
 }
@@ -73,15 +74,29 @@ h2{margin:0;font-size:26px;font-weight:600}
 #test,#editPhrases,#editTurns{background:#f3e3c8;margin-top:6px}
 #elOther{margin-top:8px}
 .hint{margin:4px 0 0;font-size:14px;color:#6a5344}.credits{margin-top:20px}
+/* Stage curtains, drawn whenever the controls are out of sight */
+:root{--wing:10%}
+#curtain{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.wing{position:absolute;top:0;left:0;width:var(--wing);height:100%;transition:transform .7s}
+.wing.right{left:auto;right:0;transform:scaleX(-1)}
+#curtain .top{position:absolute;top:0;left:0;width:100%;height:11%;transition:transform .7s}
+.asleep .wing.left{transform:translateX(-105%)}.asleep .wing.right{transform:translateX(105%) scaleX(-1)}.asleep #curtain .top{transform:translateY(-105%)}
 /* Taking turns: the rabbit moves over and the friend's window opens beside it */
 #rabbit{transition:height .3s,top .3s,transform .6s}
-#friend{position:absolute;right:max(4vw,env(safe-area-inset-right));top:50%;width:min(84%,44vw,84vh);aspect-ratio:1;max-height:88%;border:10px solid #fffaf0;border-radius:44px;overflow:hidden;background:#ffe0a1;transform:translateY(-50%) scale(.6);opacity:0;visibility:hidden;pointer-events:none;transition:transform .5s,opacity .4s,visibility 0s .5s}
+#friend{position:absolute;right:11.5vw;top:52%;width:min(80vh,37vw);aspect-ratio:1;max-height:88%;border:10px solid #fffaf0;border-radius:44px;overflow:hidden;background:#ffe0a1;transform:translateY(-50%) scale(.6);opacity:0;visibility:hidden;pointer-events:none;transition:transform .5s,opacity .4s,visibility 0s .5s}
 #friend svg{display:block;width:100%;height:100%}
 .together #friend{transform:translateY(-50%);opacity:1;visibility:visible;transition:transform .5s,opacity .4s}
-@media(orientation:landscape){.together #rabbit{transform:translateX(-23vw)}}
+#rabbit{transform-origin:50% 100%}
+@media(orientation:landscape){.together #rabbit{transform:translateX(-19vw) scale(.94)}}
 @media(orientation:portrait){
   #friend{right:50%;top:max(3%,env(safe-area-inset-top));width:min(86vw,44vh);transform:translateX(50%) scale(.6)}
   .together #friend{transform:translateX(50%)}
 }
 @media(orientation:portrait){#rabbit{top:20%;height:80%}h1{max-width:none}}
 @media(orientation:portrait){.together #rabbit{top:50%;height:50%}}
+@media(orientation:landscape) and (min-width:900px) and (min-height:600px){
+  :root{--wing:15%}
+  #friend{right:16vw;width:33.5vw}
+  .together #rabbit{transform:translateX(-17.5vw) scale(.76)}
+  body:not(.quiet) .wing.left{transform:translateX(-105%)}body:not(.quiet) .wing.right{transform:translateX(105%) scaleX(-1)}body:not(.quiet) #curtain .top{transform:translateY(-105%)}
+}
