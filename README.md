@@ -3,7 +3,8 @@
 A talking cartoon rabbit for a phone, tablet or TV. Type a line, or tap a saved phrase, and the rabbit says it with its mouth moving in time.
 
 - The voice runs on the device. Nothing you type is sent anywhere, and there is no account.
-- Settings and saved phrases stay in the browser on that device.
+- Press the smiling face to take turns: the rabbit asks for a word, a cartoon friend says it slowly in a window, there is a quiet gap to have a go, then the rabbit says well done.
+- Settings, names and saved phrases stay in the browser on that device.
 - ElevenLabs is optional. The key is typed into Settings and kept on that device only; never put a key in this repository.
 
 It is plain HTML, CSS and JavaScript with no build step. `app.js` draws the rabbit and moves the mouth, `voice-worker.js` makes the speech, and `sw.js` keeps a copy for use without internet.
