@@ -4,14 +4,18 @@ const app = $('app'), body = document.body;
 
 // ---------- Settings, kept only on this device ----------
 const DEFAULTS = {
-  name: 'Bingey', voice: 'cori', pitch: 1.25, pace: 0.75, sync: 0, background: 'meadow', words: 'Bingey = Bingy',
+  name: 'Bingey', voice: 'cori', pitch: 1.25, pace: 0.6, slower: true, sync: 0, background: 'meadow', words: 'Bingey = Bingy',
   elKey: '', elVoice: 'h5EerLZbdVHFXe9rEGjM', elOther: '',
   phrases: ['Hello! It\'s me, {name}!', 'Shoes on, let\'s go!', 'Well done! That was brilliant!', 'Time to wash our hands.', 'Would you like a drink?', 'Dinner time! Come and sit with me.', 'Let\'s brush our teeth.', 'It\'s bath time. Splish, splash!', 'Can I have a wave?', 'Night night. Sleep well.'],
   friendName: '', friendPitch: 1.4, pause: 5, praise: '{word}! Well done, {friend}!',
   turns: ['mama', 'dada', 'more', 'ball', 'up', 'bye bye'].map(word => ({ ask: '', word })),
 };
 let S = { ...DEFAULTS };
-try { S = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('rabbit-settings') || '{}') }; } catch {}
+try {
+  const saved = JSON.parse(localStorage.getItem('rabbit-settings') || '{}');
+  if (!saved.slower && saved.pace === .75) delete saved.pace; // the old usual pace was a little fast, so move on to the new one
+  S = { ...DEFAULTS, ...saved };
+} catch {}
 const save = () => { try { localStorage.setItem('rabbit-settings', JSON.stringify(S)); } catch {} };
 const withName = t => t.replaceAll('{name}', S.name);
 const friendName = () => S.friendName.trim();
@@ -361,7 +365,7 @@ $('line').addEventListener('input', () => { // start working on the line during 
 const FIELDS = ['name', 'voice', 'pitch', 'pace', 'sync', 'background', 'words', 'elKey', 'elVoice', 'elOther', 'friendName', 'friendPitch', 'pause', 'praise'];
 function labels() {
   $('pitchOut').textContent = Math.round((S.pitch - 1) * 100) + '% up';
-  $('paceOut').textContent = S.pace < .65 ? 'slow' : S.pace < .9 ? 'gentle' : 'brisk';
+  $('paceOut').textContent = S.pace < .5 ? 'very slow' : S.pace < .65 ? 'slow' : S.pace < .9 ? 'gentle' : 'brisk';
   $('syncOut').textContent = +S.sync ? `${Math.abs(S.sync / 1000).toFixed(2)} s ${S.sync > 0 ? 'earlier' : 'later'}` : 'as is';
   $('friendPitchOut').textContent = Math.round((S.friendPitch - 1) * 100) + '% up'; $('pauseOut').textContent = S.pause + ' seconds';
   $('elOther').hidden = S.elVoice !== 'other'; body.dataset.scene = S.background;
