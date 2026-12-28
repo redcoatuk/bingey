@@ -299,7 +299,7 @@ function applyName() {
   document.querySelectorAll('[data-name]').forEach(e => e.textContent = S.name);
   $('sayTitle').textContent = `${S.name} says`; $('line').placeholder = 'Type a line'; $('line').setAttribute('aria-label', `What ${S.name} should say`);
   const friend = friendName() || 'Friend';
-  $('ask').placeholder = `${S.name}: Can you say…?`; $('ask').setAttribute('aria-label', `What ${S.name} asks`);
+  $('ask').placeholder = 'Can you say…?'; $('ask').setAttribute('aria-label', `What ${S.name} asks`);
   $('word').placeholder = `${friend}: mama`; $('word').setAttribute('aria-label', `The word ${friend} says`);
   document.title = S.name === 'Bingey' ? 'Bingey the rabbit' : S.name; drawPhrases();
   if (voiceReady) $('wakeText').textContent = `Wake up ${S.name}`;
